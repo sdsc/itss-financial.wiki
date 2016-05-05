@@ -13,12 +13,17 @@ This tool solves most of these problems by providing functionality that includes
 There is much work to be done, but this tool has helped save a lot of time with resolving bounce tickets. There are usually two runs to check for bouncing tickets: the dry run, and the final run. The dry run is usually done before the final run, and gives the opportunity to resolve bounce tickets before they are billed for the month.
 
 
-### How does this thing work?
-
-**/editSoap.php** - All the magic happens in this file right here. This handles the SOAP calls to Footprints that updates them in the database. Refer to the documentation [here](https://footprints.berkeley.edu/help/FootPrintsHelp/FP80RefMan_Left.htm#CSHID=configuration_of_address_book_in_footprints_for_salesnet.htm|StartTopic=content%2Fconfiguration_of_address_book_in_footprints_for_salesnet.htm|SkinName=helpwindow) to learn more about SOAP calls.
+### Pages
 
 **/pages/bounce-reports.php** - This is the main page. It makes calls to the business.sdsc.edu database (please contact Henry Jaime to request access) and accesses the _recharge\_pro.invalid\_charges_ table. This is the database of all the bounce tickets and their information. It has the same fields as the bounce ticket report sent to your email. It also accesses the _footprints.master3_ and _footprints.master3\_abdata_ tables in order to update information directly to Footprints. I recommend taking the time to look around and familiarize yourself with the different fields.
 
+**/pages/updateForm.php** - This page allows you to upload bounce reports sent to your email. This is so the tool can detect which tickets have been added since the last round.
+
+**/js/bounce.js** - Contains all of the javascript needed for this page. For every change you make on the page, it stores the ticket number and the field you changed in a JSON, which then gets sent over to editSoap.php to update in Footprints.
+
+**/editSoap.php** - All the magic happens in this file right here. This handles the SOAP calls to Footprints that updates them in the database. Refer to the documentation [here](https://footprints.berkeley.edu/help/FootPrintsHelp/FP80RefMan_Left.htm#CSHID=configuration_of_address_book_in_footprints_for_salesnet.htm|StartTopic=content%2Fconfiguration_of_address_book_in_footprints_for_salesnet.htm|SkinName=helpwindow) to learn more about SOAP calls.
+
+### Database
 Here are the different fields you need access to per table, with some explanation on the more important fields.  
 
 **recharge\_pro.invalid\_charges**:
@@ -44,4 +49,26 @@ _Note: The \__B symbols indicate spaces, and that's just the way it's stored in 
 * MRID - The ticket number.
 * MRREF_TO_MR - A string that lists the parents and children of this string. Parent tickets will look like P(ticketnumber); that is, the ticket number will be prefixed with a P.
 * MRSTATUS - Status of the ticket. Can be open or closed
-* CLOSE__BDATE - 
+* CLOSE__BDATE
+* BILLABLE
+* INDEX__B**x** - The x represents an integer from 1-6, because tickets can be separated into multiple products/jobs. Index x corresponds with Index Pct x, Seller x, Category x, Rate x, Cost x, etc...
+* PERCENT__B**x** - The x represents an integer from 1-6, because tickets can be separated into multiple products/jobs. Index x corresponds with Index Pct x, Seller x, Category x, Rate x, Cost x, etc...
+* ITEM__B**x**__BSELLER - The x represents an integer from 1-6, because tickets can be separated into multiple products/jobs. Index x corresponds with Index Pct x, Seller x, Category x, Rate x, Cost x, etc...
+* INDEX__B**x**__BRATE - The x represents an integer from 1-6, because tickets can be separated into multiple products/jobs. Index x corresponds with Index Pct x, Seller x, Category x, Rate x, Cost x, etc...
+* INDEX__B**x**__BQUANTITY - The x represents an integer from 1-6, because tickets can be separated into multiple products/jobs. Index x corresponds with Index Pct x, Seller x, Category x, Rate x, Cost x, etc...
+
+
+**footprints.master3\_abdata**
+* MRID - Ticket number
+* FIRST__BNAME - First name of buyer
+* LAST__BNAME - Last name of buyer
+
+
+### How it all works
+
+1. User sees the bounce-reports.php
+* On the server side, bounce-reports.php first reads if there are any filters applied to the search. If there are filters such as new tickets only or certain reasons, then we make note of this before connecting to the database. After we connect to the business.sdsc.edu database, we go into the recharge\_pro.invalid\_charges table and select all of the filtered tickets and corresponding fields. Please be sure that the PROJECT_NUM=3, because we are only looking in the recurring charges. After our database statement is done executing, we put every ticket and its corresponding data in the $ticketData array.
+* Using a for each loop, we loop through all of the ticket #s and look them up in the footprints.master3 table. We look at the MRREF_TO_MR column, then see if it has a parent. If so, we add the parent to the $masterData array as a key, and add the ticket as a value. Continue until we have identified all tickets and their parents.
+* Then, we lookup the master ticket numbers in the same recharge\_pro.invalid\_charges table to get the same information as we did for the children.
+* Start printing out all the information with input boxes for things that can be edited.
+* Every time the onchange event is triggered, we take note of the ticket number and the field that was changed, and we put it in a JSON. The JSON ends up looking something like this: [ {ticketnumber
