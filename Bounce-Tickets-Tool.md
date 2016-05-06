@@ -64,7 +64,7 @@ _Note: The \__B symbols indicate spaces, and that's just the way it's stored in 
 * LAST__BNAME - Last name of buyer
 
 
-### How it all works
+### How bounce-reports.php works
 
 1. User sees the bounce-reports.php
 * On the server side, bounce-reports.php first reads if there are any filters applied to the search. If there are filters such as new tickets only or certain reasons, then we make note of this before connecting to the database. After we connect to the business.sdsc.edu database, we go into the recharge\_pro.invalid\_charges table and select all of the filtered tickets and corresponding fields. Please be sure that the PROJECT_NUM=3, because we are only looking in the recurring charges. After our database statement is done executing, we put every ticket and its corresponding data in the $ticketData array.
@@ -74,3 +74,11 @@ _Note: The \__B symbols indicate spaces, and that's just the way it's stored in 
 * Every time the onchange event is triggered, we take note of the ticket number and the field that was changed, and we put it in a JSON. The JSON ends up looking something like this: {"47436":{"status":"Open","Billable":"No", ...},"47439":{"status":"Open", ...}} That is, the ticket number will be the key, and another JSON object will be the value of that key with field:value pairs.
 * Pressing Apply Changes will send this data object to editSoap.php, where the fields will be sorted into a regular field (belonging to the footprints.master3 table) or an absolute field (belonging to the footprints.master3\_abdata table). The field names will be converted into their appropriate names in the Footprints data (for example, closeDate becomes CLOSE__BDATE).
 * The SOAP call is made and the fields are changed in Footprints. If you look in the history, it will say changed by Kimberly Ly (via WebServices). If you would like it to say a different name, you would need to provide it different credentials when logging in. You must have a System Administrator account in order to make any changes via Footprints. Currently, the credentials are in a config.php file.
+* If nothing went wrong, then a pop up will say, "Issue successfully changed." The JSON storing all the data is cleared, and the user is free to make additional changes.
+
+
+### How updateForm.php works
+1. User goes to updateForm.php
+* There are two types of forms: Compare Two Forms and Compare With Latest. 
+* Comparing two forms requires two different reports, an old report and a new report. When you upload these two reports, it gets saved on the server as old.txt and new.txt. It strips out all of the information except for the ticket numbers. We save the ticket numbers in an old array and a new array, and using the new array, we check if those tickets are in the old array. If not, then we add that ticket to the changes array, and later save it to the changes.txt file. bounce-reports.php will mark tickets it sees in the changes.txt file.
+* Compare with latest works in a similar way, except that it only takes one report. Whatever was named new.txt will become old.txt, and the newly uploaded file will be new.txt. This does not work if there are no files on the server, so the user must upload two forms instead. Be careful about uploading the same file as last time, or else the tool will detect no changes between them and not mark the new tickets.
