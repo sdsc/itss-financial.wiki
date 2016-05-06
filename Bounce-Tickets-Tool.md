@@ -48,9 +48,9 @@ _Note: The \__B symbols indicate spaces, and that's just the way it's stored in 
 
 * MRID - The ticket number.
 * MRREF_TO_MR - A string that lists the parents and children of this string. Parent tickets will look like P(ticketnumber); that is, the ticket number will be prefixed with a P.
-* MRSTATUS - Status of the ticket. Can be open or closed
-* CLOSE__BDATE
-* BILLABLE
+* MRSTATUS - Status of the ticket. Can be **Open** or **Closed**
+* CLOSE__BDATE - Must be in the format **YYYY-MM-DD**
+* BILLABLE - Can be **Yes** or **No**
 * INDEX__B**x** - The x represents an integer from 1-6, because tickets can be separated into multiple products/jobs. Index x corresponds with Index Pct x, Seller x, Category x, Rate x, Cost x, etc...
 * PERCENT__B**x** - The x represents an integer from 1-6, because tickets can be separated into multiple products/jobs. Index x corresponds with Index Pct x, Seller x, Category x, Rate x, Cost x, etc...
 * ITEM__B**x**__BSELLER - The x represents an integer from 1-6, because tickets can be separated into multiple products/jobs. Index x corresponds with Index Pct x, Seller x, Category x, Rate x, Cost x, etc...
@@ -71,4 +71,6 @@ _Note: The \__B symbols indicate spaces, and that's just the way it's stored in 
 * Using a for each loop, we loop through all of the ticket #s and look them up in the footprints.master3 table. We look at the MRREF_TO_MR column, then see if it has a parent. If so, we add the parent to the $masterData array as a key, and add the ticket as a value. Continue until we have identified all tickets and their parents.
 * Then, we lookup the master ticket numbers in the same recharge\_pro.invalid\_charges table to get the same information as we did for the children.
 * Start printing out all the information with input boxes for things that can be edited.
-* Every time the onchange event is triggered, we take note of the ticket number and the field that was changed, and we put it in a JSON. The JSON ends up looking something like this: [ {ticketnumber
+* Every time the onchange event is triggered, we take note of the ticket number and the field that was changed, and we put it in a JSON. The JSON ends up looking something like this: {"47436":{"status":"Open","Billable":"No", ...},"47439":{"status":"Open", ...}} That is, the ticket number will be the key, and another JSON object will be the value of that key with field:value pairs.
+* Pressing Apply Changes will send this data object to editSoap.php, where the fields will be sorted into a regular field (belonging to the footprints.master3 table) or an absolute field (belonging to the footprints.master3\_abdata table). The field names will be converted into their appropriate names in the Footprints data (for example, closeDate becomes CLOSE__BDATE).
+* The SOAP call is made and the fields are changed in Footprints. If you look in the history, it will say changed by Kimberly Ly (via WebServices). If you would like it to say a different name, you would need to provide it different credentials when logging in. You must have a System Administrator account in order to make any changes via Footprints. Currently, the credentials are in a config.php file.
